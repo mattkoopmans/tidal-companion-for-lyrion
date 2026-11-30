@@ -63,6 +63,21 @@ library update, which TIDAL Companion starts for you.
    on TIDAL" lists other releases you can add to favorites. Choices are
    remembered by TIDAL album, or folder and title, so they survive rescans.
 
+6. **Finds lossless versions of all your lossy albums.** During each library
+   scan, lossy albums with no lossless version in the library are looked up
+   on TIDAL. A match (same artist and album, lossless, at least 80% of the
+   tracks) is added to your TIDAL favorites, so it comes into the library in
+   the same scan, or, with "Review matches before adding them" on, waits for
+   you. Possible matches (right title, fewer of the tracks) always wait. The
+   first scan checks every lossy album, later ones only new ones; albums not
+   found are checked again after 30 days.
+
+   The **TIDAL Companion** entry in Lyrion's apps menu shows the last search,
+   starts one right away ("Search for lossless versions now"), and lists
+   matches and possible matches to review (each with "Add to TIDAL
+   favorites" or "Not the same album", plus "Add all") and what the search
+   added.
+
 ### Same album, different version
 
 Versions of an album count as the same album. Version information in titles
@@ -90,6 +105,9 @@ Settings > Advanced > TIDAL Companion:
 
 - **Play lossless from TIDAL** (on by default)
 - **Add new releases during library scans** (on by default)
+- **Find lossless versions during library scans** (on by default)
+- **Review matches before adding them** (on by default; turn it off to have
+  matches added straight away)
 
 What the scan has noted for each artist is kept in `tidalcompanion.json` in
 Lyrion's cache folder. Deleting it makes the next scan start afresh (noting,
@@ -104,7 +122,8 @@ bottom of the page, then install TIDAL Companion:
 
 ## Development
 
-Tests: `prove t/`
+Tests: `prove t/`. `t/compile.t` compiles every module against small
+stand-ins for Lyrion's modules in `t/stubs`.
 
 Releases: bump `<version>` in `TidalCompanion/install.xml`, commit, push, then
 tag `vX.Y.Z` and push the tag. The release workflow runs the tests, publishes

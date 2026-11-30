@@ -1,0 +1,1 @@
+package Slim::Utils::Log; use Exporter "import"; our @EXPORT=qw(logger logError); sub logger{bless{},"Stub::Log"} sub addLogCategory{bless{},"Stub::Log"} sub logError{} package Stub::Log; sub AUTOLOAD{} 1;

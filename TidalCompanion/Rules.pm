@@ -16,6 +16,7 @@ our @EXPORT_OK = qw(
 	isLossy isLosslessOnTidal
 	groupAlbums pickVersion missingAlbums newAlbums favoriteKeys
 	matchTracks similarTitles coversAlbum pickDefaultVersion
+	losslessCandidates tidalTracks judgeMatch
 );
 
 # Words that mark a release as another version of the same album rather than
@@ -263,6 +264,62 @@ sub matchTracks {
 	}
 
 	return \%map;
+}
+
+# For the lossless search: the TIDAL albums among search results that are the
+# same album as the local one (same artist and title, version information
+# ignored) and are lossless, most tracks first.
+sub losslessCandidates {
+	my ($albums, $artist, $title) = @_;
+
+	my $wantArtist = artistKey($artist);
+	my $wantAlbum  = albumKey($title);
+
+	return [ sort {
+		($b->{numberOfTracks} || 0) <=> ($a->{numberOfTracks} || 0)
+		|| ($a->{id} || 0) <=> ($b->{id} || 0)
+	} grep {
+		my $album = $_;
+		ref $album eq 'HASH'
+		&& isLosslessOnTidal($album)
+		&& albumKey($album->{title}, $album->{version}) eq $wantAlbum
+		&& grep { ref $_ eq 'HASH' && artistKey($_->{name}) eq $wantArtist } ($album->{artist}, @{ $album->{artists} || [] })
+	} @{ $albums || [] } ];
+}
+
+# TIDAL's album tracks in the shape matchTracks wants.
+sub tidalTracks {
+	my ($items) = @_;
+
+	return [ map {
+		{
+			id       => $_->{id},
+			title    => $_->{version} ? "$_->{title} ($_->{version})" : $_->{title},
+			disc     => $_->{volumeNumber} || 1,
+			tracknum => $_->{trackNumber} || 0,
+		}
+	} grep { ref $_ eq 'HASH' } @{ $items || [] } ];
+}
+
+# Which candidate (each { album, tracks }) is the local album's lossless
+# version: { status => 'match' | 'possible' | 'none', album, matched, total }.
+# A match has at least 80% of the local tracks; a possible match has the
+# right artist and title but fewer of the tracks.
+sub judgeMatch {
+	my ($local, $candidates) = @_;
+
+	my $best;
+	foreach my $candidate (@{ $candidates || [] }) {
+		my $matched = scalar keys %{ matchTracks($local, $candidate->{tracks}) };
+		$best = { album => $candidate->{album}, matched => $matched } if !$best || $matched > $best->{matched};
+	}
+
+	return { status => 'none' } unless $best;
+
+	$best->{total} = scalar @{ $local || [] };
+	$best->{status} = coversAlbum($best->{matched}, $best->{total}) ? 'match' : 'possible';
+
+	return $best;
 }
 
 # The version of an album to play and show when none was chosen by hand:

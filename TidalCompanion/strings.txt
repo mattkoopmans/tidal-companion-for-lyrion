@@ -159,3 +159,54 @@ PLUGIN_TIDALCOMPANION_REJOINED
 
 PLUGIN_TIDALCOMPANION_CANT_CHANGE
 	EN	That couldn't be changed.
+
+PLUGIN_TIDALCOMPANION_FIND_LOSSLESS
+	EN	Find lossless versions during library scans
+
+PLUGIN_TIDALCOMPANION_FIND_LOSSLESS_DESC
+	EN	During each library scan, look on TIDAL for lossless versions of lossy albums (MP3, AAC and so on) that have no lossless version in the library yet. An album counts as found when the artist and album match and at least 80% of its tracks are on the TIDAL album. Each album is checked once; albums not found are checked again after 30 days. Results are in the TIDAL Companion app menu, which can also start a search right away.
+
+PLUGIN_TIDALCOMPANION_REVIEW_LOSSLESS
+	EN	Review matches before adding them
+
+PLUGIN_TIDALCOMPANION_REVIEW_LOSSLESS_DESC
+	EN	When this is on, lossless versions found by the search wait in the TIDAL Companion app menu until you add them. When it's off, they're added to your TIDAL favorites straight away and appear in the library at the end of the same scan. Possible matches, where the title matches but fewer of the tracks, always wait for you.
+
+PLUGIN_TIDALCOMPANION_LOSSLESS_PROGRESS
+	EN	Lossless versions on TIDAL
+
+PLUGIN_TIDALCOMPANION_LAST_SEARCH
+	EN	Last lossless search: %s. Checked %s album(s), added %s.
+
+PLUGIN_TIDALCOMPANION_NOT_SEARCHED_YET
+	EN	The lossless search hasn't run yet. It runs with the next library scan, or start it here.
+
+PLUGIN_TIDALCOMPANION_SEARCH_OFF
+	EN	Finding lossless versions during library scans is turned off in the plugin's settings.
+
+PLUGIN_TIDALCOMPANION_SEARCH_NOW
+	EN	Search for lossless versions now
+
+PLUGIN_TIDALCOMPANION_SEARCH_STARTED
+	EN	The search has started as part of an online library update. Its progress shows in Lyrion's scan status.
+
+PLUGIN_TIDALCOMPANION_SCAN_RUNNING
+	EN	A library scan is running already. The search is part of it.
+
+PLUGIN_TIDALCOMPANION_TO_REVIEW
+	EN	Matches to review (%s)
+
+PLUGIN_TIDALCOMPANION_POSSIBLE
+	EN	Possible matches (%s)
+
+PLUGIN_TIDALCOMPANION_ADDED_BY_SEARCH
+	EN	Added by the lossless search (%s)
+
+PLUGIN_TIDALCOMPANION_N_OF_TRACKS
+	EN	%s of %s tracks
+
+PLUGIN_TIDALCOMPANION_NOT_SAME
+	EN	Not the same album
+
+PLUGIN_TIDALCOMPANION_TURNED_DOWN
+	EN	Turned down: it won't be suggested again.

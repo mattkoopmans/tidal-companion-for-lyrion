@@ -17,7 +17,7 @@ sub page {
 }
 
 sub prefs {
-	return ($prefs, qw(swapLossy scanNewReleases));
+	return ($prefs, qw(swapLossy scanNewReleases findLossless reviewLossless));
 }
 
 1;

@@ -5,11 +5,12 @@ package Plugins::TidalCompanion::Plugin;
 #   - lossy local albums play from their lossless TIDAL copy in the library
 #   - lossy local albums can be looked up on TIDAL and added to favorites
 #   - artists' missing albums can be added from TIDAL
-#   - the library scan adds artists' new releases from TIDAL
+#   - the library scan adds artists' new releases from TIDAL, and finds
+#     lossless versions of lossy albums
 
 use strict;
 
-use base qw(Slim::Plugin::Base);
+use base qw(Slim::Plugin::OPMLBased);
 
 use Slim::Utils::Log;
 use Slim::Utils::Prefs;
@@ -28,12 +29,21 @@ my $prefs = preferences('plugin.tidalcompanion');
 $prefs->init({
 	swapLossy       => 1,
 	scanNewReleases => 1,
+	findLossless    => 1,
+	reviewLossless  => 1,
 });
 
 sub initPlugin {
 	my ($class) = @_;
 
-	$class->SUPER::initPlugin(@_);
+	require Plugins::TidalCompanion::AppMenu;
+
+	# the TIDAL Companion entry in the apps menu
+	$class->SUPER::initPlugin(
+		feed   => \&Plugins::TidalCompanion::AppMenu::feed,
+		tag    => 'tidalcompanion',
+		is_app => 1,
+	);
 
 	if (main::WEBUI) {
 		require Plugins::TidalCompanion::Settings;

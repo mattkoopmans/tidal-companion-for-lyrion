@@ -1,17 +1,14 @@
 package Plugins::TidalCompanion::Importer;
 
 # A step in Lyrion's library scan, run just before the TIDAL plugin imports
-# TIDAL favorites: for each album artist in the library, albums that have
-# appeared on TIDAL since the last check are added to TIDAL favorites, so the
-# TIDAL import that follows brings them into the library.
-#
-# The first time an artist is checked, what TIDAL has then is only noted;
-# filling in an artist's older albums is left to the artist menu item.
+# TIDAL favorites, so the TIDAL import that follows brings in what's added:
+#   - new releases: for each album artist in the library, albums that have
+#     appeared on TIDAL since the last check are added to TIDAL favorites. The
+#     first time an artist is checked, what TIDAL has then is only noted;
+#     filling in an artist's older albums is left to the artist menu item.
+#   - lossless versions of lossy albums (see LosslessSearch)
 
 use strict;
-
-use File::Spec::Functions qw(catfile);
-use JSON::XS;
 
 use Slim::Schema;
 use Slim::Utils::Log;
@@ -19,6 +16,8 @@ use Slim::Utils::Prefs;
 use Slim::Utils::Progress;
 
 use Plugins::TidalCompanion::Library;
+use Plugins::TidalCompanion::LosslessSearch;
+use Plugins::TidalCompanion::State;
 use Plugins::TidalCompanion::Rules qw(albumKey artistKey favoriteKeys groupAlbums newAlbums);
 use Plugins::TidalCompanion::TidalSync;
 use Plugins::TidalCompanion::Views;
@@ -39,8 +38,7 @@ sub initPlugin { if (main::SCANNER) {
 	# the library view is rebuilt at the end of the scan
 	Plugins::TidalCompanion::Views->init();
 
-	my $on = $prefs->get('scanNewReleases');
-	return if defined $on && !$on;
+	return unless _on('scanNewReleases') || _on('findLossless');
 
 	return unless Plugins::TidalCompanion::Library->tidalImportEnabled();
 
@@ -58,41 +56,17 @@ sub startScan { if (main::SCANNER) {
 	my ($class) = @_;
 
 	eval { $class->run };
-	$log->error("Checking for new releases on TIDAL failed: $@") if $@;
+	$log->error("Checking TIDAL during the library scan failed: $@") if $@;
 
 	Slim::Music::Import->endImporter($class);
 } }
 
-sub _stateFile {
-	return catfile(preferences('server')->get('cachedir'), 'tidalcompanion.json');
-}
-
-sub _loadState {
-	my $file = _stateFile();
-	return {} unless -e $file;
-
-	open(my $fh, '<', $file) or return {};
-	local $/;
-	my $state = eval { decode_json(<$fh>) };
-	close $fh;
-
-	return ref $state eq 'HASH' ? $state : {};
-}
-
-sub _saveState {
-	my ($state) = @_;
-
-	my $file = _stateFile();
-	my $temp = "$file.tmp";
-
-	if (open(my $fh, '>', $temp)) {
-		print $fh JSON::XS->new->canonical->encode($state);
-		close $fh;
-		rename($temp, $file) or $log->error("Couldn't save $file: $!");
-	}
-	else {
-		$log->error("Couldn't save $temp: $!");
-	}
+# A setting that is on unless turned off (the scanner can run before the
+# server has saved the defaults).
+sub _on {
+	my ($pref) = @_;
+	my $value = $prefs->get($pref);
+	return !defined $value || $value ? 1 : 0;
 }
 
 # The TIDAL artist and their albums, or nothing if the artist can't be found.
@@ -124,13 +98,13 @@ sub run {
 
 	my $userId = Plugins::TidalCompanion::TidalSync->account;
 	if (!$userId) {
-		main::INFOLOG && $log->is_info && $log->info('No TIDAL account; not checking for new releases');
+		main::INFOLOG && $log->is_info && $log->info('No TIDAL account; not checking TIDAL');
 		return;
 	}
 
 	my $tidal = Plugins::TidalCompanion::TidalSync->new($userId);
 	if (!$tidal) {
-		$log->warn('No TIDAL access yet; not checking for new releases this time');
+		$log->warn('No TIDAL access yet; not checking TIDAL this time');
 		return;
 	}
 
@@ -140,16 +114,28 @@ sub run {
 	# runs after this step).
 	my $favorites = $tidal->favoriteAlbums;
 	if (!$favorites) {
-		$log->warn("Couldn't read your TIDAL favorites; not checking for new releases this time");
+		$log->warn("Couldn't read your TIDAL favorites; not checking TIDAL this time");
 		return;
 	}
 	my $favoriteKeys = favoriteKeys($favorites);
 
 	Plugins::TidalCompanion::Library->clearCache;
+	my $state = Plugins::TidalCompanion::State->load;
+
+	$class->_newReleases($tidal, $state, $favoriteKeys) if _on('scanNewReleases');
+	Plugins::TidalCompanion::LosslessSearch->run($tidal, $state, $favoriteKeys) if _on('findLossless') && !$tidal->stopped;
+
+	$log->warn('Stopped early; TIDAL refused or asked to slow down. Carrying on next scan.') if $tidal->stopped;
+
+	Plugins::TidalCompanion::State->save($state);
+}
+
+sub _newReleases {
+	my ($class, $tidal, $state, $favoriteKeys) = @_;
+
 	my $artists = Plugins::TidalCompanion::Library->artists;
 	my @keys = sort keys %$artists;
 
-	my $state = _loadState();
 	my $known = $state->{artists} ||= {};
 
 	my $progress = Slim::Utils::Progress->new({
@@ -171,7 +157,7 @@ sub run {
 		Slim::Schema->forceCommit;
 
 		# keep what's been noted so far, in case the scan is stopped
-		_saveState($state) unless ++$done % 25;
+		Plugins::TidalCompanion::State->save($state) unless ++$done % 25;
 
 		my $artistState = $known->{$key} ||= {};
 
@@ -222,11 +208,8 @@ sub run {
 		}
 	}
 
-	$log->warn('Stopped checking for new releases early; TIDAL refused or asked to slow down. Carrying on next scan.') if $tidal->stopped;
-
 	main::INFOLOG && $log->is_info && $log->info("Checked $checked artist(s) on TIDAL, added $added new release(s)");
 
-	_saveState($state);
 	$progress->final;
 	Slim::Schema->forceCommit;
 }

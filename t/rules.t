@@ -11,6 +11,7 @@ BEGIN {
 		normKey baseTitle albumKey artistKey trackKey
 		isLossy isLosslessOnTidal
 		groupAlbums pickVersion missingAlbums newAlbums favoriteKeys matchTracks similarTitles coversAlbum pickDefaultVersion
+		losslessCandidates tidalTracks judgeMatch
 	));
 }
 
@@ -195,5 +196,33 @@ is(pickDefaultVersion($mp3, $tidal11)->{id}, 2, 'lossless beats lossy, even with
 is(pickDefaultVersion($tidal11, $flac11)->{id}, 3, 'own files beat TIDAL when equal');
 is(pickDefaultVersion($tidal11, $flac11, $boxset, $mp3)->{id}, 4, 'most tracks among lossless wins');
 is(pickDefaultVersion({ id => 9, lossy => 1, tracks => 5 }, { id => 8, lossy => 1, tracks => 5 })->{id}, 8, 'then the lowest ID');
+
+# --- lossless search -----------------------------------------------------
+
+my @results = (
+	{ id => 1, title => 'The Better Life', artist => { name => '3 Doors Down' }, numberOfTracks => 11, mediaMetadata => { tags => ['LOSSLESS'] } },
+	{ id => 2, title => 'The Better Life', version => 'Deluxe Edition', artist => { name => '3 Doors Down' }, numberOfTracks => 14, mediaMetadata => { tags => ['LOSSLESS'] } },
+	{ id => 3, title => 'The Better Life', artist => { name => 'Someone Else' }, numberOfTracks => 11 },
+	{ id => 4, title => 'The Better Life (Live)', artist => { name => '3 Doors Down' }, numberOfTracks => 9 },
+	{ id => 5, title => 'The Better Life', artist => { name => '3 Doors Down' }, numberOfTracks => 11, mediaMetadata => { tags => ['DOLBY_ATMOS'] } },
+	{ id => 6, title => 'Away from the Sun', artist => { name => 'Other' }, artists => [{ name => '3 Doors Down' }], numberOfTracks => 12 },
+);
+is_deeply([map { $_->{id} } @{ losslessCandidates(\@results, '3 Doors Down', 'The Better Life') }], [2, 1],
+	'same artist and album, lossless only, most tracks first');
+
+my $converted = tidalTracks([{ id => 7, title => 'Kryptonite', version => '2008 Remaster', volumeNumber => 1, trackNumber => 2 }]);
+is_deeply($converted, [{ id => 7, title => 'Kryptonite (2008 Remaster)', disc => 1, tracknum => 2 }], 'TIDAL tracks converted');
+
+my $local = [ map { { id => $_, title => "Song $_", disc => 1, tracknum => $_ } } 1 .. 10 ];
+my $full  = [ map { { id => 100 + $_, title => "Song $_", disc => 1, tracknum => $_ } } 1 .. 12 ];
+my $half  = [ map { { id => 200 + $_, title => "Song $_", disc => 1, tracknum => $_ } } 1 .. 5 ];
+
+my $verdict = judgeMatch($local, [ { album => { id => 'half' }, tracks => $half }, { album => { id => 'full' }, tracks => $full } ]);
+is($verdict->{status}, 'match', 'covering candidate is a match');
+is($verdict->{album}->{id}, 'full', 'the candidate with most matching tracks wins');
+is("$verdict->{matched}/$verdict->{total}", '10/10', 'counts kept');
+
+is(judgeMatch($local, [ { album => { id => 'half' }, tracks => $half } ])->{status}, 'possible', 'half the tracks is only possible');
+is(judgeMatch($local, [])->{status}, 'none', 'no candidates is none');
 
 done_testing();

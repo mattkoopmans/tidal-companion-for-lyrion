@@ -131,6 +131,21 @@ sub searchArtists {
 	return $result->{items} || [];
 }
 
+sub searchAlbums {
+	my ($self, $query) = @_;
+
+	my $result = $self->get('/search/albums', { query => $query }, 10) || return [];
+	return $result->{items} || [];
+}
+
+# The tracks of TIDAL album $albumId, or undef on failure.
+sub albumTracks {
+	my ($self, $albumId) = @_;
+
+	my $result = $self->get("/albums/$albumId/tracks", {}) || return;
+	return $result->{items} || [];
+}
+
 # The artist's albums (not EPs, singles or compilations), or undef on failure.
 sub artistAlbums {
 	my ($self, $artistId) = @_;

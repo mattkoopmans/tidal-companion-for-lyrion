@@ -159,6 +159,22 @@ sub version {
 	return $versionOf->{$albumId};
 }
 
+# Lossy local albums with no lossless version in the library, one for each
+# group of versions (the one with the most tracks).
+sub lossyAlbumsWithoutLossless {
+	my ($class) = @_;
+
+	my @result;
+	foreach my $versions (values %{ _groups() }) {
+		next if grep { !$_->{lossy} } @$versions;
+
+		my $best = pickDefaultVersion(grep { $_->{source} eq 'local' && length $_->{descriptor} } @$versions);
+		push @result, $best if $best;
+	}
+
+	return \@result;
+}
+
 # --- defaults ----------------------------------------------------------------------
 
 # The ID of the version chosen by hand as default for group $key, if any.
