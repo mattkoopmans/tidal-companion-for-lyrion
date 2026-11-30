@@ -10,6 +10,7 @@
       <category>musicservices</category>
       <url>https://github.com/mattkoopmans/tidal-companion-for-lyrion/releases/download/v0.4.1/TidalCompanion-0.4.1.zip</url>
       <sha>ab3f4cf2a01cd3e984dffddff0211aecaf084329</sha>
+      <icon>https://raw.githubusercontent.com/mattkoopmans/tidal-companion-for-lyrion/main/TidalCompanion/HTML/EN/plugins/TidalCompanion/html/images/icon.png</icon>
       <creator>Matt Koopmans</creator>
       <link>https://github.com/mattkoopmans/tidal-companion-for-lyrion</link>
     </plugin>
