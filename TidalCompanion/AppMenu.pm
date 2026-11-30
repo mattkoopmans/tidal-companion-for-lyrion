@@ -5,6 +5,7 @@ package Plugins::TidalCompanion::AppMenu;
 # to start it now.
 
 use strict;
+use utf8;
 
 use Slim::Utils::DateTime;
 use Slim::Utils::Log;
