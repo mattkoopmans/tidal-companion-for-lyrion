@@ -4,12 +4,12 @@
     <title lang="EN">TIDAL Companion plugin repository</title>
   </details>
   <plugins>
-    <plugin name="TidalCompanion" version="0.4.1" minTarget="9.0.0" maxTarget="*">
+    <plugin name="TidalCompanion" version="0.4.2" minTarget="9.0.0" maxTarget="*">
       <title lang="EN">TIDAL Companion</title>
       <desc lang="EN">Plays lossy albums in lossless from TIDAL, finds them on TIDAL, and adds artists' missing and new albums from TIDAL.</desc>
       <category>musicservices</category>
-      <url>https://github.com/mattkoopmans/tidal-companion-for-lyrion/releases/download/v0.4.1/TidalCompanion-0.4.1.zip</url>
-      <sha>ab3f4cf2a01cd3e984dffddff0211aecaf084329</sha>
+      <url>https://github.com/mattkoopmans/tidal-companion-for-lyrion/releases/download/v0.4.2/TidalCompanion-0.4.2.zip</url>
+      <sha>704d169a6f9b61de1039670d29e92fd7cb5c6818</sha>
       <icon>https://raw.githubusercontent.com/mattkoopmans/tidal-companion-for-lyrion/main/TidalCompanion/HTML/EN/plugins/TidalCompanion/html/images/icon.png</icon>
       <creator>Matt Koopmans</creator>
       <link>https://github.com/mattkoopmans/tidal-companion-for-lyrion</link>
