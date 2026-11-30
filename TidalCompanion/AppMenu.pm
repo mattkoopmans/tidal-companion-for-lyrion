@@ -100,7 +100,8 @@ sub feed {
 		name  => cstring($client, 'PLUGIN_TIDALCOMPANION_ADDED_BY_SEARCH', scalar @added),
 		items => [ map {
 			my $entry = $_->[1];
-			{ type => 'text', name => "$entry->{localTitle} – $entry->{artist}", line1 => $entry->{localTitle},
+			my $byArtist = cstring($client, 'PLUGIN_TIDALCOMPANION_BY', $entry->{localTitle}, $entry->{artist});
+			+{ type => 'text', name => $byArtist, line1 => $byArtist,
 				line2 => "TIDAL: $entry->{tidalTitle}" }
 		} @added ],
 	} if @added;
@@ -124,10 +125,12 @@ sub _entryItem {
 		cstring($client, 'PLUGIN_TIDALCOMPANION_N_OF_TRACKS', $entry->{matched} || 0, $entry->{total} || 0),
 	);
 
+	my $byArtist = cstring($client, 'PLUGIN_TIDALCOMPANION_BY', $entry->{localTitle}, $entry->{artist});
+
 	return {
 		type  => 'link',
-		name  => "$entry->{localTitle} – $entry->{artist} ($details)",
-		line1 => "$entry->{localTitle} – $entry->{artist}",
+		name  => "$byArtist ($details)",
+		line1 => $byArtist,
 		line2 => $details,
 		items => [
 			{
