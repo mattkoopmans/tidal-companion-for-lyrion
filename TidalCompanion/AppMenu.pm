@@ -14,6 +14,8 @@ use Slim::Utils::Strings qw(cstring);
 
 use Plugins::TidalCompanion::State;
 
+use constant ADD_BATCH => 50;
+
 my $log   = logger('plugin.tidalcompanion');
 my $prefs = preferences('plugin.tidalcompanion');
 
@@ -168,16 +170,43 @@ sub decide {
 		return _text($cb, cstring($client, 'PLUGIN_TIDALCOMPANION_TURNED_DOWN'));
 	}
 
-	Plugins::TidalCompanion::Menus::_api($client)->updateFavorite(sub {
-		_remember('added', @entries);
-		$log->warn('Lossless version added to TIDAL favorites: ' . join(', ', map { "$_->{title} ($_->{tidalId})" } @entries));
+	my $api = Plugins::TidalCompanion::Menus::_api($client);
+	my @queue = @entries;
 
-		my $next = Plugins::TidalCompanion::Menus::updateLibrarySoon()
-			? cstring($client, 'PLUGIN_TIDALCOMPANION_LIBRARY_UPDATING')
-			: cstring($client, 'PLUGIN_TIDALCOMPANION_NO_ONLINE_LIBRARY');
+	# Then read the favorites back: only albums that are really there count as
+	# added; the others stay in the list to try again.
+	my $finish = sub {
+		$api->getFavorites(sub {
+			my $favorites = shift;
+			my %inFavorites = map { ($_->{id} || '') => 1 } grep { ref $_ eq 'HASH' } @{ $favorites || [] };
 
-		_text($cb, cstring($client, 'PLUGIN_TIDALCOMPANION_ADDED_N', scalar @entries), $next);
-	}, 'add', 'album', join(',', map { $_->{tidalId} } @entries));
+			my @added   = grep {  $inFavorites{ $_->{tidalId} } } @entries;
+			my @missing = grep { !$inFavorites{ $_->{tidalId} } } @entries;
+
+			_remember('added', @added);
+			$log->warn('Lossless version added to TIDAL favorites: ' . join(', ', map { "$_->{title} ($_->{tidalId})" } @added)) if @added;
+			$log->warn('Not in TIDAL favorites after adding: ' . join(', ', map { "$_->{title} ($_->{tidalId})" } @missing)) if @missing;
+
+			my @lines = (cstring($client, 'PLUGIN_TIDALCOMPANION_ADDED_N', scalar @added));
+			push @lines, cstring($client, 'PLUGIN_TIDALCOMPANION_NOT_ADDED', scalar @missing) if @missing;
+			push @lines, Plugins::TidalCompanion::Menus::updateLibrarySoon()
+				? cstring($client, 'PLUGIN_TIDALCOMPANION_LIBRARY_UPDATING')
+				: cstring($client, 'PLUGIN_TIDALCOMPANION_NO_ONLINE_LIBRARY') if @added;
+
+			_text($cb, @lines);
+		}, 'albums', 1);
+	};
+
+	# TIDAL takes a few albums per request; many are sent in batches
+	my $next;
+	$next = sub {
+		my @batch = splice(@queue, 0, ADD_BATCH);
+		return $finish->() unless @batch;
+
+		$api->updateFavorite($next, 'add', 'album', join(',', map { $_->{tidalId} } @batch));
+	};
+
+	$next->();
 }
 
 sub searchNow {

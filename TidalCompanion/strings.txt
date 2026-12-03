@@ -213,3 +213,6 @@ PLUGIN_TIDALCOMPANION_TURNED_DOWN
 
 PLUGIN_TIDALCOMPANION_BY
 	EN	%s by %s
+
+PLUGIN_TIDALCOMPANION_NOT_ADDED
+	EN	%s couldn't be added and stay in the list to try again.
