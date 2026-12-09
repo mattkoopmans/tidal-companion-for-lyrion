@@ -1,5 +1,8 @@
 package Plugins::TidalCompanion::Plugin;
 
+# Copyright (C) 2026 Matt Koopmans
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 # TIDAL Companion: works alongside the TIDAL plugin and Lyrion's online
 # library integration.
 #   - lossy local albums play from their lossless TIDAL copy in the library
@@ -28,7 +31,7 @@ my $prefs = preferences('plugin.tidalcompanion');
 
 $prefs->init({
 	swapLossy       => 1,
-	scanNewReleases => 1,
+	scanNewReleases => 0,
 	findLossless    => 1,
 	reviewLossless  => 1,
 });

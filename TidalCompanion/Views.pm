@@ -1,5 +1,8 @@
 package Plugins::TidalCompanion::Views;
 
+# Copyright (C) 2026 Matt Koopmans
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 # A library view without lossy duplicates: the whole library, minus
 #   - each lossy local album that has a lossless TIDAL copy in the library
 #   - each lossy local album that has a lossless local copy

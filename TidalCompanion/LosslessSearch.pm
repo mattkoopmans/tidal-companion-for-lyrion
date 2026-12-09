@@ -1,5 +1,8 @@
 package Plugins::TidalCompanion::LosslessSearch;
 
+# Copyright (C) 2026 Matt Koopmans
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 # Part of the library scan step: for each lossy album with no lossless
 # version in the library, look for it on TIDAL. A match (same artist and
 # album, lossless, at least 80% of the tracks) is added to TIDAL favorites,

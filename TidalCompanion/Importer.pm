@@ -1,5 +1,8 @@
 package Plugins::TidalCompanion::Importer;
 
+# Copyright (C) 2026 Matt Koopmans
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 # A step in Lyrion's library scan, run just before the TIDAL plugin imports
 # TIDAL favorites, so the TIDAL import that follows brings in what's added:
 #   - new releases: for each album artist in the library, albums that have
@@ -38,7 +41,7 @@ sub initPlugin { if (main::SCANNER) {
 	# the library view is rebuilt at the end of the scan
 	Plugins::TidalCompanion::Views->init();
 
-	return unless _on('scanNewReleases') || _on('findLossless');
+	return unless _pref('scanNewReleases', 0) || _pref('findLossless', 1);
 
 	return unless Plugins::TidalCompanion::Library->tidalImportEnabled();
 
@@ -61,12 +64,12 @@ sub startScan { if (main::SCANNER) {
 	Slim::Music::Import->endImporter($class);
 } }
 
-# A setting that is on unless turned off (the scanner can run before the
-# server has saved the defaults).
-sub _on {
-	my ($pref) = @_;
+# Read a boolean setting with an explicit default (the scanner can run before
+# the server has saved the defaults).
+sub _pref {
+	my ($pref, $default) = @_;
 	my $value = $prefs->get($pref);
-	return !defined $value || $value ? 1 : 0;
+	return defined $value ? ($value ? 1 : 0) : ($default ? 1 : 0);
 }
 
 # The TIDAL artist and their albums, or nothing if the artist can't be found.
@@ -108,24 +111,44 @@ sub run {
 		return;
 	}
 
+	my $state = Plugins::TidalCompanion::State->load;
+	if ($state->{tidalRetryAfter} && time() < $state->{tidalRetryAfter}) {
+		my $wait = $state->{tidalRetryAfter} - time();
+		$log->warn("Waiting ${wait}s before checking TIDAL again (Retry-After)");
+		return;
+	}
+	delete $state->{tidalRetryAfter};
+
 	# Albums already in TIDAL favorites count as in the library: they may not
 	# have been imported yet (favorited since the last import, or a scan that
 	# clears the library first, which removes TIDAL albums until TIDAL's import
 	# runs after this step).
 	my $favorites = $tidal->favoriteAlbums;
 	if (!$favorites) {
+		if (my $retryAfter = $tidal->retryAfter) {
+			$state->{tidalRetryAfter} = time() + $retryAfter;
+			Plugins::TidalCompanion::State->save($state);
+		}
 		$log->warn("Couldn't read your TIDAL favorites; not checking TIDAL this time");
 		return;
 	}
 	my $favoriteKeys = favoriteKeys($favorites);
 
 	Plugins::TidalCompanion::Library->clearCache;
-	my $state = Plugins::TidalCompanion::State->load;
 
-	$class->_newReleases($tidal, $state, $favoriteKeys) if _on('scanNewReleases');
-	Plugins::TidalCompanion::LosslessSearch->run($tidal, $state, $favoriteKeys) if _on('findLossless') && !$tidal->stopped;
+	$class->_newReleases($tidal, $state, $favoriteKeys) if _pref('scanNewReleases', 0);
+	Plugins::TidalCompanion::LosslessSearch->run($tidal, $state, $favoriteKeys) if _pref('findLossless', 1) && !$tidal->stopped;
 
-	$log->warn('Stopped early; TIDAL refused or asked to slow down. Carrying on next scan.') if $tidal->stopped;
+	if (my $retryAfter = $tidal->retryAfter) {
+		$state->{tidalRetryAfter} = time() + $retryAfter;
+		$log->warn("Stopped early; TIDAL asked to slow down (waiting ${retryAfter}s). Carrying on next scan.");
+	}
+	elsif ($tidal->capReached) {
+		$log->warn('Stopped for this scan after reaching the TIDAL request limit. Carrying on next scan.');
+	}
+	elsif ($tidal->stopped) {
+		$log->warn('Stopped early; TIDAL refused or asked to slow down. Carrying on next scan.');
+	}
 
 	Plugins::TidalCompanion::State->save($state);
 }

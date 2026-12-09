@@ -104,7 +104,8 @@ the albums already in your library, so a namesake isn't mistaken for them.
 Settings > Advanced > TIDAL Companion:
 
 - **Play lossless from TIDAL** (on by default)
-- **Add new releases during library scans** (on by default)
+- **Add new releases during library scans** (off by default; opt-in since it
+  automatically adds albums to your TIDAL favorites)
 - **Find lossless versions during library scans** (on by default)
 - **Review matches before adding them** (on by default; turn it off to have
   matches added straight away)
@@ -112,6 +113,26 @@ Settings > Advanced > TIDAL Companion:
 What the scan has noted for each artist is kept in `tidalcompanion.json` in
 Lyrion's cache folder. Deleting it makes the next scan start afresh (noting,
 not adding).
+
+## Privacy and TIDAL API usage
+
+- **Metadata sent to TIDAL:** When **Add new releases during library scans** is
+  turned on, album artist names from your library are queried against TIDAL.
+  When **Find lossless versions during library scans** is turned on, the artist
+  names and album titles of lossy local albums are queried against TIDAL. Local
+  file paths are never sent to TIDAL (they are stored only locally in
+  `tidalcompanion.json` and Lyrion's preferences).
+- **TIDAL session and rate limiting:** During library scans, TIDAL Companion
+  reuses the active session token managed by Lyrion's TIDAL plugin to query
+  `https://api.tidal.com/v1`. Requests are paced (0.25s between calls), capped
+  per scan (500 requests, continuing on the next scan), and stop immediately on
+  `401`, `403`, or `429` responses (honoring `Retry-After` backoff headers).
+
+## Disclaimer
+
+TIDAL is a trademark of TIDAL Music AS. This project is an independent,
+unofficial plugin and is not affiliated with, endorsed by, or supported by
+TIDAL or Lyrion.
 
 ## Installing
 
@@ -132,4 +153,4 @@ the zip and updates `repo.xml`. Tags on the `Testing` branch update
 
 ## License
 
-GPL-3.0, see LICENSE.
+GPL-2.0-or-later, see LICENSE.

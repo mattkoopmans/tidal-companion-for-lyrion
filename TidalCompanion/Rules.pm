@@ -1,5 +1,8 @@
 package Plugins::TidalCompanion::Rules;
 
+# Copyright (C) 2026 Matt Koopmans
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 # The decisions TIDAL Companion makes, kept free of Lyrion so they can be
 # tested on their own: what counts as the same album or artist, which files
 # are lossy, which TIDAL version of an album to add, and which TIDAL track
@@ -348,6 +351,8 @@ sub coversAlbum {
 	return $total && $matched >= 0.8 * $total ? 1 : 0;
 }
 
+use constant MAX_DISTANCE_LEN => 200;
+
 # True for two track keys that are nearly the same: one starts with the
 # other (at least 8 characters), or at most one character in four differs.
 sub similarTitles {
@@ -359,7 +364,11 @@ sub similarTitles {
 	my ($short, $long) = length $x < length $y ? ($x, $y) : ($y, $x);
 	return 1 if length $short >= 8 && index($long, $short) == 0;
 
-	return _distance($x, $y) <= length($long) / 4 ? 1 : 0;
+	return 0 if length($long) > MAX_DISTANCE_LEN;
+	my $maxDist = int(length($long) / 4);
+	return 0 if length($long) - length($short) > $maxDist;
+
+	return _distance($x, $y) <= $maxDist ? 1 : 0;
 }
 
 # Levenshtein distance

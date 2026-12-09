@@ -1,5 +1,8 @@
 package Plugins::TidalCompanion::AppMenu;
 
+# Copyright (C) 2026 Matt Koopmans
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 # The TIDAL Companion entry in Lyrion's apps menu: the lossless search's
 # results (matches and possible matches to review, what it added) and a way
 # to start it now.
@@ -12,6 +15,7 @@ use Slim::Utils::Log;
 use Slim::Utils::Prefs;
 use Slim::Utils::Strings qw(cstring);
 
+use Plugins::TidalCompanion::Menus;
 use Plugins::TidalCompanion::State;
 
 use constant ADD_BATCH => 50;
@@ -162,13 +166,16 @@ sub _remember {
 sub decide {
 	my ($client, $cb, $args, $params) = @_;
 
-	my @entries = grep { $_->{tidalId} } @{ $params->{entries} || [] };
+	my @entries = grep { ref $_ eq 'HASH' && defined $_->{tidalId} && $_->{tidalId} =~ /^\d+$/ } @{ $params->{entries} || [] };
 	return _text($cb, cstring($client, 'PLUGIN_TIDALCOMPANION_CANT_CHANGE')) unless @entries;
 
 	if ($params->{action} eq 'reject') {
 		_remember('rejected', @entries);
 		return _text($cb, cstring($client, 'PLUGIN_TIDALCOMPANION_TURNED_DOWN'));
 	}
+
+	return _text($cb, cstring($client, 'PLUGIN_TIDALCOMPANION_TIDAL_NOT_READY'))
+		unless Plugins::TidalCompanion::Menus::_tidalReady();
 
 	my $api = Plugins::TidalCompanion::Menus::_api($client);
 	my @queue = @entries;

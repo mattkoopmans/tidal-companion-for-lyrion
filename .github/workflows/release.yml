@@ -48,14 +48,19 @@ jobs:
 
     steps:
       - name: Check out the tagged code
-        uses: actions/checkout@v4
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
         with:
           ref: ${{ github.event.inputs.tag || github.ref_name }}
           fetch-depth: 0
 
       - name: Check tag matches install.xml version
         run: |
+          set -euo pipefail
           VERSION="${TAG#v}"
+          if [[ "$TAG" != "v$VERSION" ]] || ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]]; then
+            echo "::error::Tag $TAG is not a valid vX.Y.Z release tag."
+            exit 1
+          fi
           INSTALL_VERSION=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' TidalCompanion/install.xml | head -1)
           echo "Tag: $TAG  install.xml: $INSTALL_VERSION"
           if [ "$VERSION" != "$INSTALL_VERSION" ]; then
@@ -124,15 +129,28 @@ jobs:
 
       - name: Check the download URL works and the SHA matches
         run: |
+          set -euo pipefail
           URL="https://github.com/$REPO/releases/download/$TAG/$ZIPFILE"
           echo "URL=$URL" >> "$GITHUB_ENV"
+          DOWNLOADED=0
           for i in 1 2 3 4 5 6; do
-            curl -fsSL -o check.zip "$URL" && break
+            if curl -fsSL -o check.zip "$URL"; then
+              DOWNLOADED=1
+              break
+            fi
             echo "Not available yet, retrying in 10s..."
             sleep 10
           done
+          if [ "$DOWNLOADED" -ne 1 ] || [ ! -s check.zip ]; then
+            echo "::error::Failed to download $URL after 6 attempts."
+            exit 1
+          fi
           GOT=$(sha1sum check.zip | cut -d' ' -f1)
-          if [ -n "$REUSED" ]; then
+          if ! [[ "$GOT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Invalid SHA1 computed for downloaded zip: $GOT"
+            exit 1
+          fi
+          if [ -n "${REUSED:-}" ]; then
             echo "SHA=$GOT" >> "$GITHUB_ENV"
             echo "Using the published zip's SHA1: $GOT"
           elif [ "$GOT" != "$SHA" ]; then
@@ -143,6 +161,11 @@ jobs:
 
       - name: Update repo.xml or repo-testing.xml on main (only after the zip is live)
         run: |
+          set -euo pipefail
+          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Refusing to publish invalid SHA1: $SHA"
+            exit 1
+          fi
           git fetch origin main
           git checkout -B main origin/main
 

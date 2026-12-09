@@ -1,5 +1,8 @@
 package Plugins::TidalCompanion::State;
 
+# Copyright (C) 2026 Matt Koopmans
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 # What the library scan steps have noted (artists checked for new releases,
 # albums checked for lossless versions), kept in tidalcompanion.json in
 # Lyrion's cache folder. Written by the scanner; read by the server for the
@@ -7,7 +10,9 @@ package Plugins::TidalCompanion::State;
 
 use strict;
 
+use File::Basename qw(dirname);
 use File::Spec::Functions qw(catfile);
+use File::Temp;
 use JSON::XS;
 
 use Slim::Utils::Log;
@@ -38,15 +43,32 @@ sub save {
 	my ($class, $state) = @_;
 
 	my $file = file();
-	my $temp = "$file.tmp";
+	my $dir  = dirname($file);
+	my $json = JSON::XS->new->utf8->canonical->encode($state);
 
-	if (open(my $fh, '>', $temp)) {
-		print $fh JSON::XS->new->utf8->canonical->encode($state);
-		close $fh;
-		rename($temp, $file) or $log->error("Couldn't save $file: $!");
+	my $fh = eval {
+		File::Temp->new(
+			TEMPLATE => 'tidalcompanion.json.XXXXXX',
+			DIR      => $dir,
+			UNLINK   => 0,
+		);
+	};
+	if (!$fh) {
+		$log->error("Couldn't create temp file in $dir: $@");
+		return;
 	}
-	else {
+
+	my $temp = $fh->filename;
+	my $ok = print($fh $json) && close($fh);
+	if (!$ok) {
 		$log->error("Couldn't save $temp: $!");
+		unlink $temp;
+		return;
+	}
+
+	if (!rename($temp, $file)) {
+		$log->error("Couldn't save $file: $!");
+		unlink $temp;
 	}
 }
 

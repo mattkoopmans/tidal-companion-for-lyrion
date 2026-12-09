@@ -1,5 +1,8 @@
 package Plugins::TidalCompanion::Menus;
 
+# Copyright (C) 2026 Matt Koopmans
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 # The album and artist context menu items:
 #   - on an album: a note if it plays as another version or is hidden, and
 #     its versions in the library, with an item to make one the default;
@@ -241,6 +244,8 @@ sub playVersion {
 	my ($client, $cb, $args, $params) = @_;
 
 	return _text($cb, cstring($client, 'PLUGIN_TIDALCOMPANION_NO_PLAYER')) unless ref $client;
+	return _text($cb, cstring($client, 'PLUGIN_TIDALCOMPANION_CANT_CHANGE'))
+		unless defined $params->{albumId} && $params->{albumId} =~ /^\d+$/;
 
 	{
 		# this version on purpose, not the default
@@ -535,7 +540,7 @@ sub missingForArtist {
 sub addAlbums {
 	my ($client, $cb, $args, $params) = @_;
 
-	my @albums = @{ $params->{albums} || [] };
+	my @albums = grep { ref $_ eq 'HASH' && defined $_->{id} && $_->{id} =~ /^\d+$/ } @{ $params->{albums} || [] };
 	return _text($cb, cstring($client, 'PLUGIN_TIDALCOMPANION_NOTHING_FOUND')) unless @albums;
 
 	_api($client)->updateFavorite(sub {

@@ -1,5 +1,8 @@
 package Plugins::TidalCompanion::Hooks;
 
+# Copyright (C) 2026 Matt Koopmans
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 # Steps into Lyrion's own functions where it offers plugins no other way in.
 
 use strict;

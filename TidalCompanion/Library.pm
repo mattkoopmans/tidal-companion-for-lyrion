@@ -1,5 +1,8 @@
 package Plugins::TidalCompanion::Library;
 
+# Copyright (C) 2026 Matt Koopmans
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 # What TIDAL Companion needs to know about the library: which local albums
 # are lossy, which TIDAL albums in the library are the same album, and which
 # albums each album artist has. Used by the server and by the scanner.

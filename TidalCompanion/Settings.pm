@@ -1,5 +1,8 @@
 package Plugins::TidalCompanion::Settings;
 
+# Copyright (C) 2026 Matt Koopmans
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 use strict;
 
 use base qw(Slim::Web::Settings);

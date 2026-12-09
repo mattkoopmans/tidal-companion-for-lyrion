@@ -14,7 +14,7 @@ PLUGIN_TIDALCOMPANION_SCAN
 	EN	Add new releases during library scans
 
 PLUGIN_TIDALCOMPANION_SCAN_DESC
-	EN	During each library scan, add albums that have come out on TIDAL since the last check, for every album artist in your library, to your TIDAL favorites so they appear in the library. The first scan only notes what each artist already has. To add an artist's older albums, use "Add missing albums from TIDAL" on the artist.
+	EN	During each library scan, look up every album artist in your library on TIDAL and automatically add albums that have come out since the last check to your TIDAL favorites so they appear in the library. Artist names from your library are sent to TIDAL as search queries; the first scan only notes what each artist already has. To add an artist's older albums, use "Add missing albums from TIDAL" on the artist.
 
 PLUGIN_TIDALCOMPANION_SCAN_PROGRESS
 	EN	New releases on TIDAL
@@ -164,7 +164,7 @@ PLUGIN_TIDALCOMPANION_FIND_LOSSLESS
 	EN	Find lossless versions during library scans
 
 PLUGIN_TIDALCOMPANION_FIND_LOSSLESS_DESC
-	EN	During each library scan, look on TIDAL for lossless versions of lossy albums (MP3, AAC and so on) that have no lossless version in the library yet. An album counts as found when the artist and album match and at least 80% of its tracks are on the TIDAL album. Each album is checked once; albums not found are checked again after 30 days. Results are in the TIDAL Companion app menu, which can also start a search right away.
+	EN	During each library scan, look on TIDAL for lossless versions of lossy albums (MP3, AAC and so on) that have no lossless version in the library yet (artist names and album titles of lossy albums are sent to TIDAL as search queries). An album counts as found when the artist and album match and at least 80% of its tracks are on the TIDAL album. Each album is checked once; albums not found are checked again after 30 days. Results are in the TIDAL Companion app menu, which can also start a search right away.
 
 PLUGIN_TIDALCOMPANION_REVIEW_LOSSLESS
 	EN	Review matches before adding them
@@ -216,3 +216,6 @@ PLUGIN_TIDALCOMPANION_BY
 
 PLUGIN_TIDALCOMPANION_NOT_ADDED
 	EN	%s couldn't be added and stay in the list to try again.
+
+PLUGIN_TIDALCOMPANION_TIDAL_NOT_READY
+	EN	The TIDAL plugin isn't signed in or available.

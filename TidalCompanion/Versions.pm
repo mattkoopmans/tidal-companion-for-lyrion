@@ -1,5 +1,8 @@
 package Plugins::TidalCompanion::Versions;
 
+# Copyright (C) 2026 Matt Koopmans
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 # Versions of an album: the copies in the library (local folders and TIDAL
 # albums) with the same artist and title, version information ignored, plus
 # any merged into them by hand, minus any separated by hand.

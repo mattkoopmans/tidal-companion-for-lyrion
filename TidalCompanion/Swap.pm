@@ -1,5 +1,8 @@
 package Plugins::TidalCompanion::Swap;
 
+# Copyright (C) 2026 Matt Koopmans
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 # Whenever tracks are added to a player's queue, by any route (an album, a
 # single track, an artist, a playlist, a mix), lossy local tracks that have a
 # lossless TIDAL twin in the library are swapped for the TIDAL track, and

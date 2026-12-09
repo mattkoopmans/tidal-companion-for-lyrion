@@ -177,6 +177,12 @@ ok(similarTitles(trackKey('High Rollah'), trackKey('High Roller')), 'spelling va
 ok(!similarTitles(trackKey('Judy'), trackKey('Jody Rocks')), 'different songs are not similar');
 ok(!similarTitles(trackKey('Intro'), trackKey('Outro')), 'short different titles are not similar');
 
+my $longA = ('a' x 250) . 'x';
+my $longB = ('a' x 250) . 'y';
+ok(!similarTitles($longA, $longB), 'very long non-matching titles skip expensive edit distance');
+ok(similarTitles($longA, $longA), 'very long identical titles still match');
+ok(similarTitles('a' x 250, ('a' x 250) . 'extended'), 'very long prefix titles still match');
+
 is_deeply(matchTracks(
 	[{ id => 1, title => 'Skull Forrest', disc => undef, tracknum => 5 }, { id => 2, title => 'Wasted', disc => 1, tracknum => 6 }],
 	[{ id => 101, title => 'Skull Forest', disc => 1, tracknum => 5 }, { id => 102, title => 'Wasted Years', disc => 1, tracknum => 9 }],
